@@ -40,22 +40,21 @@ bool DecodeDis7Signal(const char* data, unsigned int length,
   // DIS encodes PDUs in big-endian (network) byte order on the wire.
   DIS::DataStream stream(data, length, DIS::BIG);
 
+  // Read the 12-byte PDU header. Only protocolVersion and pduType are kept; the
+  // rest are consumed solely to advance the stream cursor.
   unsigned char protocol_version = 0;
-  unsigned char exercise_id = 0;
   unsigned char pdu_type = 0;
-  unsigned char protocol_family = 0;
-  unsigned int timestamp = 0;
-  unsigned short pdu_length = 0;
-  unsigned char pdu_status = 0;
-  unsigned char padding = 0;
-  stream >> protocol_version;
-  stream >> exercise_id;
-  stream >> pdu_type;
-  stream >> protocol_family;
-  stream >> timestamp;
-  stream >> pdu_length;
-  stream >> pdu_status;
-  stream >> padding;
+  unsigned char skip8 = 0;
+  unsigned short skip16 = 0;
+  unsigned int skip32 = 0;
+  stream >> protocol_version;  // protocolVersion
+  stream >> skip8;             // exerciseID
+  stream >> pdu_type;          // pduType
+  stream >> skip8;             // protocolFamily
+  stream >> skip32;            // timestamp
+  stream >> skip16;            // length
+  stream >> skip8;             // pduStatus
+  stream >> skip8;             // padding
   if (pdu_type != kSignalPduType) {
     return false;
   }
