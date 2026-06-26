@@ -1,0 +1,10 @@
+{
+  "name": "dis-receiver",
+  "version": "0.1.0",
+  "description": "UDP receiver that unmarshals DIS-7 Entity State and Signal PDUs.",
+  "dependencies": [
+    "open-dis-cpp",
+    "gtest"
+  ],
+  "builtin-baseline": "515ffd8c4f08d6472adededd8f06a2f83fba1aa3"
+}

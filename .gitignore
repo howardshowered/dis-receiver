@@ -1,0 +1,30 @@
+# Build output
+/build/
+build/
+out/
+
+# CMake
+CMakeCache.txt
+CMakeFiles/
+*.cmake
+!CMakeLists.txt
+cmake_install.cmake
+
+# vcpkg
+vcpkg_installed/
+
+# IDE / editor
+.vs/
+.vscode/
+*.user
+*.suo
+
+# Binaries
+*.exe
+*.obj
+*.lib
+*.dll
+*.pdb
+
+# Claude local settings
+.claude/settings.local.json
