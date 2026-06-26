@@ -31,6 +31,111 @@ Each path copies the extracted fields into a DIS-free POD (`EntityStateReport` /
 `SignalReport`). Those structs are the only thing the socket code and tests see,
 so `main.cc` / `sender_main.cc` and the report tests include no open-dis headers.
 
+## UML
+
+### Component / dependency diagram
+
+The open-dis dependency is quarantined inside a single library (`dis7_decoder`);
+everything else links only the DIS-free `dis_report` interface.
+
+```mermaid
+graph TD
+    subgraph exe[Executables]
+        receiver[dis_receiver<br/>main.cc]
+        sender[dis_sender<br/>sender_main.cc]
+    end
+    subgraph libs[Libraries]
+        decoder[dis7_decoder<br/>dis7_decoder.cc · dis7_signal.cc]
+        report[dis_report<br/>entity_state_report.cc · signal_report.cc]
+    end
+    opendis[(OpenDIS::OpenDIS7<br/>vcpkg)]
+
+    receiver --> decoder
+    sender --> decoder
+    decoder --> report
+    decoder -.->|PRIVATE| opendis
+
+    classDef dis fill:#fde,stroke:#c69
+    class decoder,opendis dis
+```
+
+Pink nodes are the only ones that touch open-dis headers.
+
+### Class diagram
+
+```mermaid
+classDiagram
+    class EntityStateReport {
+        +uint8 protocol_version
+        +uint16 site, application, entity
+        +uint8 force_id
+        +char[12] marking
+        +uint8/uint16 kind..extra
+        +double location_x/y/z
+        +float velocity_x/y/z
+        +float psi/theta/phi
+        +uint32 timestamp
+    }
+    class SignalReport {
+        +uint8 protocol_version
+        +uint16 site, application, entity, radio_id
+        +uint16 encoding_scheme, tdl_type
+        +uint32 sample_rate
+        +uint16 data_length_bits, samples
+        +uint32 data_byte_count
+        +uint8[64] data
+    }
+    class Dis7Codec {
+        <<dis7_decoder.cc / dis7_signal.cc>>
+        +DecodeDis7EntityState(data, len, *report) bool
+        +EncodeDis7EntityState(report, *buf, cap) uint
+        +DecodeDis7Signal(data, len, *report) bool
+        +EncodeDis7Signal(report, *buf, cap) uint
+    }
+    class Printers {
+        <<entity_state_report.cc / signal_report.cc>>
+        +TrimMarking(chars, len) string
+        +PrintEntityStateReport(report, out)
+        +PrintSignalReport(report, out)
+    }
+
+    Dis7Codec ..> EntityStateReport : fills / reads
+    Dis7Codec ..> SignalReport : fills / reads
+    Printers ..> EntityStateReport : reads
+    Printers ..> SignalReport : reads
+    Dis7Codec ..> DIS_DataStream : uses (open-dis)
+```
+
+### Sequence diagram — receive path
+
+```mermaid
+sequenceDiagram
+    participant Net as UDP socket
+    participant Main as main.cc
+    participant Codec as Dis7Codec
+    participant Out as stdout
+
+    loop until SIGINT
+        Net->>Main: recvfrom() datagram
+        alt length < kPduHeaderSize
+            Main-->>Main: drop (too short)
+        else
+            Main->>Main: pduType = buffer[2]
+            alt pduType == 1 (Entity State)
+                Main->>Codec: DecodeDis7EntityState(buffer, len, &report)
+                Codec-->>Main: true + EntityStateReport
+                Main->>Out: PrintEntityStateReport(report)
+            else pduType == 26 (Signal)
+                Main->>Codec: DecodeDis7Signal(buffer, len, &report)
+                Codec-->>Main: true + SignalReport
+                Main->>Out: PrintSignalReport(report)
+            else other
+                Main-->>Main: ignore
+            end
+        end
+    end
+```
+
 ## Files
 
 | File | Purpose |
