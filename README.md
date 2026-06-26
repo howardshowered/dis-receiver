@@ -45,23 +45,21 @@ so `main.cc` / `sender_main.cc` and the report tests include no open-dis headers
 | `tests/*_test.cc`            | GoogleTest unit tests |
 | `.clang-format`              | Google C++ style |
 
-## Building open-dis-cpp first
+## Prerequisites
+
+- A C++17 compiler (MSVC, GCC, or Clang)
+- CMake ≥ 3.21
+- [vcpkg](https://github.com/microsoft/vcpkg) with `VCPKG_ROOT` set in your
+  environment
+
+## Building
+
+Dependencies (`open-dis-cpp`, `gtest`) are declared in `vcpkg.json` and built
+automatically in vcpkg manifest mode. Configure and build with the preset:
 
 ```sh
-git clone https://github.com/open-dis/open-dis-cpp.git
-cd open-dis-cpp
-cmake -S . -B build -DCMAKE_INSTALL_PREFIX=../opendis-install
-cmake --build build --config Release
-cmake --install build --config Release
-```
-
-This installs headers (`dis7/`, `dis7/utils/`, …) and the `OpenDIS7` library.
-
-## Building this app
-
-```sh
-cmake -S . -B build -DOPENDIS_ROOT=/path/to/opendis-install
-cmake --build build --config Release
+cmake --preset default     # vcpkg installs deps, then configures
+cmake --build --preset default
 ```
 
 On Windows the binaries are `build/Release/dis_receiver.exe` and
@@ -112,11 +110,10 @@ dis_sender 3000 signal   # only the Signal PDU
 
 ## Tests
 
-GoogleTest is fetched automatically at configure time (`BUILD_TESTING=ON`):
+GoogleTest comes from vcpkg and tests are built by default (`BUILD_TESTING=ON`):
 
 ```sh
-cmake --build build --config Release
-ctest --test-dir build -C Release --output-on-failure
+ctest --preset default
 ```
 
 - `report_test`        — `TrimMarking` + printer formatting (no DIS deps)
